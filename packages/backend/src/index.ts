@@ -7,6 +7,9 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { createBackendModule, coreServices } from '@backstage/backend-plugin-api';
+import { catalogProcessingExtensionPoint } from '@backstage/plugin-catalog-node';
+import { MongoEntityProvider } from './plugins/mongoProvider';
 
 const backend = createBackend();
 
@@ -62,5 +65,43 @@ backend.add(import('@backstage/plugin-kubernetes-backend'));
 // notifications and signals plugins
 backend.add(import('@backstage/plugin-notifications-backend'));
 backend.add(import('@backstage/plugin-signals-backend'));
+
+/**
+ * Custom Catalog Module for MongoDB Integration
+ * This module registers the MongoEntityProvider and schedules a background refresh task.
+ */
+const catalogModuleMongoProvider = createBackendModule({
+  pluginId: 'catalog',
+  moduleId: 'mongo-provider',
+  register(env) {
+    env.registerInit({
+      deps: {
+        catalog: catalogProcessingExtensionPoint,
+        scheduler: coreServices.scheduler,
+      },
+      async init({ catalog, scheduler }) {
+        // Initialize the MongoDB provider
+        const mongoProvider = new MongoEntityProvider();
+
+        // Register the provider with the Catalog extension point
+        catalog.addEntityProvider(mongoProvider);
+
+        // Schedule a recurring task to sync data every 10 minutes
+        await scheduler.scheduleTask({
+          id: 'mongodb_sync_task',
+          initialDelay: { seconds: 1 },
+          frequency: { minutes: 10 },
+          timeout: { minutes: 1 },
+          fn: async () => {
+            await mongoProvider.run();
+          },
+        });
+      },
+    });
+  },
+});
+
+// Add our custom MongoDB integration module
+backend.add(catalogModuleMongoProvider);
 
 backend.start();

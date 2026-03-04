@@ -1,0 +1,16 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: mongo-backstage
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    environment:
+      # Creates the DB used by mongo-init/init-db.js on first start
+      MONGO_INITDB_DATABASE: backstage_db
+    restart: unless-stopped
+
+volumes:
+  mongo_data:

@@ -9,9 +9,14 @@ backend:
   # Used for enabling authentication, secret is shared by all backend plugins
   # See https://backstage.io/docs/auth/service-to-service-auth for
   # information on the format
-  # auth:
-  #   keys:
-  #     - secret: ${BACKEND_SECRET}
+  auth:
+    keys:
+      - secret: some-long-secret-key-at-least-24-chars
+    externalAccess:
+      - type: legacy
+        options:
+          subject: legacy-admin
+          secret: some-long-secret-key-at-least-24-chars
   baseUrl: http://localhost:7007
   listen:
     port: 7007
